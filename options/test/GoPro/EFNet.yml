@@ -11,12 +11,12 @@ datasets:
     name: gopro-bestmodel-test
     type: H5ImageDataset
 
-    dataroot: /cluster/work/cvl/leisun/GOPRO_fullsize_h5_bin6_ver3/test # for debug
+    dataroot: /home/zy/data/zy/zhaoyue/Datasets/GOPRO_EFNet/test # for debug
 
     # add
     norm_voxel: true
     return_voxel: true
-    return_gt_frame: false
+    return_gt_frame: true
     return_mask: true 
     use_mask: true 
 
@@ -37,10 +37,10 @@ network_g:
 
 # path
 path:
-  pretrain_network_g: /cluster/work/cvl/leisun/log/experiments/EVTransformer-Finetune-2e4-300iter/models/net_g_latest.pth
+  pretrain_network_g: /home/zy/data/zy/zhaoyue/EFNet/net_g_latest_GoPro.pth
   strict_load_g: true
   resume_state: ~
-  root: /cluster/work/cvl/leisun/EFNet_inference/  # set this option ONLY in TEST!!!
+  root: /home/zy/data/zy/zhaoyue/EFNet/  # set this option ONLY in TEST!!!
 
 # validation settings
 val:
@@ -48,6 +48,17 @@ val:
   grids: ~
   crop_size: ~
   rgb2bgr: false # to my h5 data, its false
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+
+    ssim:
+      type: calculate_ssim
+      crop_border: 0
+      test_y_channel: false
 
 # dist training settings
 dist_params:

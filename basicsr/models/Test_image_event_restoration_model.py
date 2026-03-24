@@ -436,51 +436,52 @@ class TestImageEventRestorationModel(BaseModel):
                 gt_img = tensor2img([visuals['gt']], rgb2bgr=rgb2bgr)
                 del self.gt
 
+            img_metric_values = None
+            if with_metrics and 'gt' in visuals:
+                opt_metric = deepcopy(self.opt['val']['metrics'])
+                img_metric_values = {}
+                if use_image:
+                    for name, opt_ in opt_metric.items():
+                        metric_type = opt_.pop('type')
+                        value = getattr(metric_module, metric_type)(sr_img, gt_img, **opt_)
+                        img_metric_values[name] = value
+                        self.metric_results[name] += value
+                else:
+                    for name, opt_ in opt_metric.items():
+                        metric_type = opt_.pop('type')
+                        value = getattr(metric_module, metric_type)(visuals['result'], visuals['gt'], **opt_)
+                        img_metric_values[name] = value
+                        self.metric_results[name] += value
+
             # tentative for out of GPU memory
             del self.lq
             del self.output
             torch.cuda.empty_cache()
 
             if save_img:
-                
                 if self.opt['is_train']:  # TRAIN
                     if cnt == 1: # visualize cnt=1 image every time
                         save_img_path = osp.join(self.opt['path']['visualization'], self.seq_name,
                                                 img_name,
                                                 f'{img_name}_{current_iter}.png')
-                        
-                        save_gt_img_path = osp.join(self.opt['path']['visualization'], self.seq_name,
-                                                img_name,
-                                                f'{img_name}_{current_iter}_gt.png')
-                            
+
                 else:  # TEST
                     print('Save path:{}'.format(self.opt['path']['visualization']))
                     print('Dataset name:{}'.format(dataset_name))
                     print('Img_name:{}'.format(img_name))
+
+                    save_basename = img_name
+                    if img_metric_values is not None:
+                        if 'psnr' in img_metric_values:
+                            save_basename += f"_PSNR{img_metric_values['psnr']:.2f}"
+                        if 'ssim' in img_metric_values:
+                            save_basename += f"_SSIM{img_metric_values['ssim']:.4f}"
+
                     save_img_path = osp.join(
                         self.opt['path']['visualization'], dataset_name, self.seq_name,
-                        f'{img_name}.png')
-                    save_gt_img_path = osp.join(
-                        self.opt['path']['visualization'], dataset_name, self.seq_name,
-                        f'{img_name}_gt.png')
-                    
-                imwrite(sr_img, save_img_path)
-                if 'gt' in visuals:
-                    imwrite(gt_img, save_gt_img_path)
+                        f'{save_basename}.png')
 
-            if with_metrics:
-                # calculate metrics
-                opt_metric = deepcopy(self.opt['val']['metrics'])
-                if use_image:
-                    for name, opt_ in opt_metric.items():
-                        metric_type = opt_.pop('type')
-                        self.metric_results[name] += getattr(
-                            metric_module, metric_type)(sr_img, gt_img, **opt_)
-                else:
-                    for name, opt_ in opt_metric.items():
-                        metric_type = opt_.pop('type')
-                        self.metric_results[name] += getattr(
-                            metric_module, metric_type)(visuals['result'], visuals['gt'], **opt_)
+                imwrite(sr_img, save_img_path)
 
             pbar.update(1)
             pbar.set_description(f'Test {img_name}')

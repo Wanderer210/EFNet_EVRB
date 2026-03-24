@@ -12,7 +12,7 @@ datasets:
 
 
     # dataroot: /cluster/work/cvl/leisun/REBlur_addition # seems h5
-    dataroot: /cluster/work/cvl/leisun/REBlur/test # REBlur
+    dataroot: /home/zy/data/zy/zhaoyue/Datasets/REBlur_EFNet/test # REBlur
 
     # keep true if use events
     norm_voxel: true
@@ -26,7 +26,7 @@ datasets:
       type: h5
 
     # gt_size: 256
-    crop_size: 256
+    crop_size: 0
     use_flip: true
     use_rot: true
 
@@ -49,10 +49,10 @@ network_g:
 
 # path
 path:
-  pretrain_network_g: /cluster/work/cvl/leisun/log/experiments/EV_Transformer_channelattention_simple_20witer/models/net_g_latest.pth
+  pretrain_network_g: /home/zy/data/zy/zhaoyue/EFNet/net_g_latest_GoPro.pth
   strict_load_g: true
   resume_state: ~
-  root: /cluster/work/cvl/leisun/EFNet_inference/  # set this option ONLY in TEST!!!
+  root: /home/zy/data/zy/zhaoyue/EFNet/  # set this option ONLY in TEST!!!
 
 val:
   save_img: true
@@ -60,6 +60,16 @@ val:
   crop_size: ~
   rgb2bgr: false # to my h5 data, its false
 
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+
+    ssim:
+      type: calculate_ssim
+      crop_border: 0
+      test_y_channel: false
 dist_params:
   backend: nccl
   port: 29500
